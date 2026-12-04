@@ -20,6 +20,18 @@ Read README.md. Native SwiftPM macOS 14+ menu bar app. Sparkle provides updates 
 - Prefer the in-app Browser for web QA. Boot simulators on demand and shut down only the devices you booted.
 - Use `gh` for GitHub operations and verify the active identity is `zackbraksa`, including the identity used for pushes. External writes and deployments require authorization for the action and target.
 
+## App icons
+
+Use the [app-icon-design skill](.agents/skills/app-icon-design/SKILL.md) for app icon work.
+
+## Native design skills
+
+Load the local guide that matches the UI work.
+
+- [`$macos-command-design`](.agents/skills/macos-command-design/SKILL.md)
+- [`$macos-settings-design`](.agents/skills/macos-settings-design/SKILL.md)
+- [`$macos-workspace-design`](.agents/skills/macos-workspace-design/SKILL.md)
+
 ## GitHub recommendations
 
 - Never recommend a small or little-known GitHub repository whose legitimacy
