@@ -191,13 +191,15 @@ private struct EditorToolOptions: View {
     let isNewTextFocused: FocusState<Bool>.Binding
 
     var body: some View {
-        let selected = document.tool == .select ? selectedAnnotation : nil
+        let selected = document.tool == .select ? document.selectedAnnotation : nil
+        // With a selection, the style controls edit that annotation; otherwise they set up the current tool.
+        let styled = selected?.tool ?? document.tool
         HStack(spacing: 12) {
-            if document.tool.showsColor {
-                colorPresets
+            if styled.showsColor {
+                colorPresets(for: selected)
             }
-            if let title = document.tool.sizeTitle {
-                sizePicker(title)
+            if let title = styled.sizeTitle {
+                sizePicker(title, for: selected)
             }
             if document.tool == .text {
                 TextField("Enter text, then click the screenshot to place it", text: $document.text)
@@ -229,33 +231,29 @@ private struct EditorToolOptions: View {
         .padding(.horizontal, 16)
     }
 
-    private var selectedAnnotation: Annotation? {
-        guard let selectedID = document.selectedID else { return nil }
-        return document.annotations.first { $0.id == selectedID }
-    }
-
-    private var colorPresets: some View {
+    private func colorPresets(for annotation: Annotation?) -> some View {
         HStack(spacing: 6) {
             Text("Color")
                 .font(.callout)
                 .foregroundStyle(.secondary)
 
             HStack(spacing: 2) {
-                let selected = AnnotationColorPreset.nearest(to: document.color)
+                let current = AnnotationColorPreset.nearest(to: annotation?.color ?? document.color)
                 ForEach(AnnotationColorPreset.allCases) { preset in
-                    colorSwatch(preset, selected: preset == selected)
+                    colorSwatch(preset, selected: preset == current) {
+                        if annotation == nil { document.color = preset.color }
+                        else { document.setSelectedColor(preset.color) }
+                    }
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Color for new annotations")
+            .accessibilityLabel(annotation == nil ? "Color for new annotations" : "Color of selected annotation")
         }
         .fixedSize()
     }
 
-    private func colorSwatch(_ preset: AnnotationColorPreset, selected: Bool) -> some View {
-        Button {
-            document.color = preset.color
-        } label: {
+    private func colorSwatch(_ preset: AnnotationColorPreset, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Circle().fill(Color(nsColor: preset.color))
                 .overlay { Circle().strokeBorder(.primary.opacity(0.24)) }
                 .overlay {
@@ -275,18 +273,21 @@ private struct EditorToolOptions: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func sizePicker(_ title: String) -> some View {
-        let tool = document.tool
+    private func sizePicker(_ title: String, for annotation: Annotation?) -> some View {
+        let tool = annotation?.tool ?? document.tool
         return Picker(title, selection: Binding(
-            get: { tool.nearestSize(to: document.strokeWidth) },
-            set: { document.strokeWidth = tool.width(for: $0) }
+            get: { annotation?.sizePreset ?? tool.nearestSize(to: document.strokeWidth) },
+            set: {
+                if annotation == nil { document.strokeWidth = tool.width(for: $0) }
+                else { document.setSelectedSize($0) }
+            }
         )) {
             ForEach(AnnotationSizePreset.allCases) { size in
                 Text(size.title).tag(size)
             }
         }
         .fixedSize()
-        .help("\(title) for new \(tool.title.lowercased()) annotations")
+        .help(annotation == nil ? "\(title) for new \(tool.title.lowercased()) annotations" : "\(title) of the selected annotation")
     }
 }
 
@@ -299,7 +300,7 @@ private struct EditorFooter: View {
     var body: some View {
         HStack(spacing: 14) {
             HStack(spacing: 12) {
-                Text("\(document.image.width) × \(document.image.height) px")
+                Text("\(Int(document.outputSize.width)) × \(Int(document.outputSize.height)) px")
                     .monospacedDigit()
                     .fixedSize()
 
@@ -307,6 +308,13 @@ private struct EditorFooter: View {
                     Text(document.status)
                         .lineLimit(1)
                         .help(document.status)
+                }
+
+                if document.autoCopyPaused {
+                    Button("Resume Auto-Copy") { document.copy() }
+                        .controlSize(.small)
+                        .fixedSize()
+                        .help("Replace the clipboard with this screenshot and keep it updated")
                 }
             }
             .font(.caption)

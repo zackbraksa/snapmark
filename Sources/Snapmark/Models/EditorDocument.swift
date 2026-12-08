@@ -24,7 +24,7 @@ import Observation
     private let clipboard: any ImageClipboard
     private let annotationPreferences: AnnotationPreferences
     private var clipboardCount: Int?
-    private var autoCopyPaused = false
+    private(set) var autoCopyPaused = false
     private struct Snapshot { var annotations: [Annotation]; var crop: CGRect? }
     init(image: CGImage, clipboard: (any ImageClipboard)? = nil, annotationPreferences: AnnotationPreferences? = nil) {
         let preferences = annotationPreferences ?? AnnotationPreferences()
@@ -34,6 +34,8 @@ import Observation
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
     var imageSize: CGSize { CGSize(width: image.width, height: image.height) }
+    var outputSize: CGSize { crop?.size ?? imageSize }
+    var selectedAnnotation: Annotation? { annotations.first { $0.id == selectedID } }
     func checkpoint() {
         undoStack.append(Snapshot(annotations: annotations, crop: crop)); redoStack.removeAll()
     }
@@ -65,12 +67,29 @@ import Observation
         guard let index = annotations.firstIndex(where: { $0.id == selectedID && $0.tool == .text }) else { return }
         checkpoint(); annotations[index].text = text; commit()
     }
+    func setSelectedColor(_ color: NSColor) {
+        guard let index = annotations.firstIndex(where: { $0.id == selectedID }), annotations[index].tool.showsColor,
+              annotations[index].color != color else { return }
+        checkpoint(); annotations[index].color = color; commit()
+    }
+    func setSelectedSize(_ size: AnnotationSizePreset) {
+        guard let index = annotations.firstIndex(where: { $0.id == selectedID }), annotations[index].tool.sizeTitle != nil else { return }
+        var annotation = annotations[index]
+        annotation.width = annotation.tool.width(for: size)
+        if annotation.tool == .marker {
+            let center = CGPoint(x: annotation.rect.midX, y: annotation.rect.midY)
+            let radius = CGFloat(annotation.tool.sizeInPixels(for: annotation.width)) / 2
+            annotation.points = [CGPoint(x: center.x - radius, y: center.y - radius), CGPoint(x: center.x + radius, y: center.y + radius)]
+        }
+        guard annotation.width != annotations[index].width || annotation.points != annotations[index].points else { return }
+        checkpoint(); annotations[index] = annotation; commit()
+    }
     func renderedImage() -> CGImage? { AnnotationRenderer.render(image: image, annotations: annotations, crop: crop) }
     func automaticCopy() {
         guard UserDefaults.standard.object(forKey: "automaticCopy") as? Bool ?? true else { return }
         guard !autoCopyPaused else { return }
         if let clipboardCount, clipboard.changeCount != clipboardCount {
-            autoCopyPaused = true; status = "Auto-copy paused: clipboard changed. Copy to resume."; return
+            autoCopyPaused = true; status = "Auto-copy paused: clipboard changed."; return
         }
         copy()
     }

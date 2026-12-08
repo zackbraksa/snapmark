@@ -28,7 +28,7 @@ struct SettingsView: View {
             }
             Section("Capture") {
                 Toggle("Keep clipboard updated", isOn: $automaticCopy)
-                Text("Copies captures and completed edits automatically. Pauses if another app changes the clipboard; use Copy in the editor to resume.")
+                Text("Copies captures and completed edits automatically. Pauses if another app changes the clipboard; use Resume Auto-Copy in the editor to resume.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

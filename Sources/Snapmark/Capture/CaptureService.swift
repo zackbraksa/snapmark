@@ -10,6 +10,11 @@ enum CaptureError: LocalizedError {
     case displayUnavailable
     case imageUnavailable
 
+    static func isPermissionProblem(_ error: any Error) -> Bool {
+        if case CaptureError.permissionDenied = error { return true }
+        return (error as? SCStreamError)?.code == .userDeclined
+    }
+
     var errorDescription: String? {
         switch self {
         case .permissionDenied:

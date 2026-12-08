@@ -26,7 +26,9 @@ import Testing
         #expect(doc.copy()); #expect(board.png != nil)
         board.externalWrite("Something else")
         doc.automaticCopy(); #expect(board.text == "Something else")
+        #expect(doc.autoCopyPaused)
         #expect(doc.copy()); #expect(board.png != nil)
+        #expect(!doc.autoCopyPaused)
         doc.automaticCopy(); #expect(doc.status == "Copied")
     }
     @Test func failedCopyReportsFailureSoEditorCanRemainOpen() {
@@ -38,6 +40,44 @@ import Testing
         board.allowWrite = true
         #expect(doc.copy())
         #expect(doc.status == "Copied")
+    }
+    @Test func restylingSelectionIsUndoableAndLeavesToolPreferencesAlone() {
+        let defaults = UserDefaults(suiteName: "EditorTests.restyle")!
+        defaults.removePersistentDomain(forName: "EditorTests.restyle")
+        let preferences = AnnotationPreferences(defaults: defaults)
+        let doc = EditorDocument(image: image(), clipboard: MemoryClipboard(), annotationPreferences: preferences)
+        let red = AnnotationColorPreset.red.color, blue = AnnotationColorPreset.blue.color
+        doc.add(Annotation(tool: .arrow, points: [.zero, CGPoint(x: 40, y: 40)], color: red, width: 4))
+        doc.tool = .select
+        doc.setSelectedColor(blue); doc.setSelectedSize(.big)
+        #expect(doc.selectedAnnotation?.color == blue)
+        #expect(doc.selectedAnnotation?.width == 8)
+        #expect(preferences.color(for: .arrow) == red)
+        #expect(preferences.strokeWidth(for: .arrow) == 4)
+        doc.undo(); #expect(doc.annotations[0].width == 4); #expect(doc.annotations[0].color == blue)
+        doc.undo(); #expect(doc.annotations[0].color == red)
+    }
+    @Test func resizingSelectedMarkerKeepsItsCenterAndSkipsNoOpEdits() {
+        let doc = EditorDocument(image: image(), clipboard: MemoryClipboard())
+        let points = [CGPoint(x: 26, y: 16), CGPoint(x: 74, y: 64)]
+        doc.add(Annotation(tool: .marker, points: points, color: .red, width: 6, number: 1))
+        doc.setSelectedSize(.medium)
+        #expect(doc.revision == 1)
+        doc.setSelectedSize(.big)
+        #expect(doc.selectedAnnotation?.rect == CGRect(x: 18, y: 8, width: 64, height: 64))
+        #expect(doc.selectedAnnotation?.sizePreset == .big)
+    }
+    @Test func outputSizeFollowsCrop() {
+        let doc = EditorDocument(image: image(), clipboard: MemoryClipboard())
+        #expect(doc.outputSize == CGSize(width: 100, height: 80))
+        doc.setCrop(CGRect(x: 5, y: 5, width: 60, height: 50))
+        #expect(doc.outputSize == CGSize(width: 60, height: 50))
+        doc.undo(); #expect(doc.outputSize == CGSize(width: 100, height: 80))
+    }
+    @Test func onlyPermissionErrorsOfferScreenRecordingSettings() {
+        #expect(CaptureError.isPermissionProblem(CaptureError.permissionDenied))
+        #expect(!CaptureError.isPermissionProblem(CaptureError.displayUnavailable))
+        #expect(!CaptureError.isPermissionProblem(CaptureError.imageUnavailable))
     }
     @Test func renderedRedactionUsesTopLeftImageCoordinates() {
         let board = MemoryClipboard()

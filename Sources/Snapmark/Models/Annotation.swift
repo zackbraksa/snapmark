@@ -95,6 +95,10 @@ struct Annotation: Identifiable {
     init(tool: AnnotationTool, points: [CGPoint], color: NSColor, width: CGFloat, text: String = "", number: Int? = nil) {
         id = UUID(); self.tool = tool; self.points = points; self.color = color; self.width = width; self.text = text; self.number = number
     }
+    var sizePreset: AnnotationSizePreset {
+        // A marker's badge can be drag-resized, so its diameter is the truth rather than its stored width.
+        tool.nearestSize(to: tool == .marker ? rect.width / 8 : width)
+    }
     var rect: CGRect {
         guard let first = points.first else { return .zero }
         let xs = points.map(\.x), ys = points.map(\.y)

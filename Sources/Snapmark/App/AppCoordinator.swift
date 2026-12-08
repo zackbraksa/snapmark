@@ -53,7 +53,8 @@ import Observation
                 if wasVisible { showEditor() }
                 NSApp.activate(ignoringOtherApps: true)
                 let alert = NSAlert(); alert.messageText = "Screenshot unavailable"; alert.informativeText = error.localizedDescription
-                alert.addButton(withTitle: "OK"); alert.addButton(withTitle: "Screen Recording Settings")
+                alert.addButton(withTitle: "OK")
+                if CaptureError.isPermissionProblem(error) { alert.addButton(withTitle: "Screen Recording Settings") }
                 if alert.runModal() == .alertSecondButtonReturn, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") { NSWorkspace.shared.open(url) }
             }
             isCapturing = false
