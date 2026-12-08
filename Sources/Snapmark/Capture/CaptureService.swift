@@ -27,9 +27,15 @@ enum CaptureError: LocalizedError {
     }
 }
 
+struct Screenshot {
+    let image: CGImage
+    /// Image pixels per screen point: 2 on a Retina display.
+    let displayScale: CGFloat
+}
+
 @MainActor
 final class CaptureService {
-    func capture(_ mode: CaptureMode) async throws -> CGImage? {
+    func capture(_ mode: CaptureMode) async throws -> Screenshot? {
         guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
             throw CaptureError.permissionDenied
         }
@@ -43,7 +49,8 @@ final class CaptureService {
             throw CaptureError.displayUnavailable
         }
         if mode == .fullScreen {
-            return try await captureDisplay(display, excluding: ownWindows, screen: pointerScreen)
+            let image = try await captureDisplay(display, excluding: ownWindows, screen: pointerScreen)
+            return Screenshot(image: image, displayScale: pointerScreen.backingScaleFactor)
         }
 
         var snapshots: [DisplaySnapshot] = []
@@ -64,7 +71,7 @@ final class CaptureService {
             let crop = CaptureGeometry.pixelCrop(for: rect, screenSize: snapshot.screen.frame.size,
                                                  imageSize: CGSize(width: snapshot.image.width, height: snapshot.image.height))
             guard let image = snapshot.image.cropping(to: crop) else { throw CaptureError.imageUnavailable }
-            return image
+            return Screenshot(image: image, displayScale: snapshot.screen.backingScaleFactor)
         case let .window(window):
             let filter = SCContentFilter(desktopIndependentWindow: window)
             let configuration = SCStreamConfiguration()
@@ -72,7 +79,8 @@ final class CaptureService {
             configuration.height = max(1, Int((filter.contentRect.height * CGFloat(filter.pointPixelScale)).rounded()))
             configuration.showsCursor = false
             configuration.ignoreShadowsSingleWindow = true
-            return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
+            let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
+            return Screenshot(image: image, displayScale: CGFloat(filter.pointPixelScale))
         }
     }
 

@@ -51,17 +51,17 @@ import CoreImage
         guard let start = item.points.first else { return }
         let end = item.points.last ?? start
         item.color.setStroke(); item.color.setFill()
-        let path = NSBezierPath(); path.lineWidth = item.width; path.lineCapStyle = .round; path.lineJoinStyle = .round
+        let path = NSBezierPath(); path.lineWidth = item.lineWidth; path.lineCapStyle = .round; path.lineJoinStyle = .round
         switch item.tool {
         case .arrow:
             path.move(to: start); path.line(to: end); path.stroke()
-            let angle = atan2(end.y - start.y, end.x - start.x), length = max(14, item.width * 4)
+            let angle = atan2(end.y - start.y, end.x - start.x), length = max(14, item.width * 4) * item.displayScale
             path.move(to: CGPoint(x: end.x - length * cos(angle - .pi / 6), y: end.y - length * sin(angle - .pi / 6)))
             path.line(to: end)
             path.line(to: CGPoint(x: end.x - length * cos(angle + .pi / 6), y: end.y - length * sin(angle + .pi / 6)))
             path.stroke()
-        case .rectangle: NSBezierPath(rect: item.rect).styledStroke(item.width)
-        case .ellipse: NSBezierPath(ovalIn: item.rect).styledStroke(item.width)
+        case .rectangle: NSBezierPath(rect: item.rect).styledStroke(item.lineWidth)
+        case .ellipse: NSBezierPath(ovalIn: item.rect).styledStroke(item.lineWidth)
         case .pen:
             path.move(to: start); for point in item.points.dropFirst() { path.line(to: point) }; path.stroke()
         case .highlight:
@@ -69,7 +69,7 @@ import CoreImage
         case .redact:
             NSColor.black.setFill(); item.rect.integral.fill()
         case .text:
-            (item.text as NSString).draw(at: start, withAttributes: [.font: NSFont.systemFont(ofSize: max(18, item.width * 5), weight: .semibold), .foregroundColor: item.color])
+            (item.text as NSString).draw(at: start, withAttributes: [.font: item.font, .foregroundColor: item.color])
         case .marker:
             NSBezierPath(ovalIn: item.rect).fill()
             let label = String(item.number ?? 1) as NSString

@@ -67,6 +67,36 @@ import Testing
         #expect(doc.selectedAnnotation?.rect == CGRect(x: 18, y: 8, width: 64, height: 64))
         #expect(doc.selectedAnnotation?.sizePreset == .big)
     }
+    @Test func retinaCapturesScaleAnnotationSizes() {
+        let doc = EditorDocument(image: image(), displayScale: 2, clipboard: MemoryClipboard())
+        doc.tool = .marker; doc.strokeWidth = AnnotationTool.marker.width(for: .medium)
+        doc.addMarker(at: CGPoint(x: 50, y: 40))
+        #expect(doc.selectedAnnotation?.rect.width == 96)
+        #expect(doc.selectedAnnotation?.sizePreset == .medium)
+        doc.setSelectedSize(.small)
+        #expect(doc.selectedAnnotation?.rect.width == 64)
+        let text = Annotation(tool: .text, points: [.zero], color: .red, width: 4.8, text: "A", displayScale: 2)
+        #expect(text.font.pointSize == 48)
+        #expect(Annotation(tool: .arrow, points: [.zero], color: .red, width: 4, displayScale: 2).lineWidth == 8)
+    }
+    @Test func renderedStrokeThickensWithDisplayScale() {
+        func inkedRows(_ displayScale: CGFloat) -> Int {
+            let line = Annotation(tool: .pen, points: [CGPoint(x: 10, y: 40), CGPoint(x: 90, y: 40)], color: .black, width: 4, displayScale: displayScale)
+            let result = NSBitmapImageRep(cgImage: AnnotationRenderer.render(image: image(), annotations: [line], crop: nil)!)
+            return (0..<80).filter { result.colorAt(x: 50, y: $0)!.usingColorSpace(.deviceRGB)!.redComponent < 0.5 }.count
+        }
+        #expect(inkedRows(1) == 4)
+        #expect(inkedRows(2) == 8)
+    }
+    @Test(arguments: [1.0, 2.0]) func copiedPNGKeepsPixelsAndRecordsDisplaySize(displayScale: Double) {
+        let board = MemoryClipboard()
+        let doc = EditorDocument(image: image(), displayScale: displayScale, clipboard: board)
+        doc.setCrop(CGRect(x: 0, y: 0, width: 60, height: 50))
+        let copied = NSBitmapImageRep(data: board.png!)!
+        #expect(copied.pixelsWide == 60 && copied.pixelsHigh == 50)
+        #expect(abs(copied.size.width - 60 / displayScale) < 0.1)
+        #expect(abs(NSImage(data: board.png!)!.size.height - 50 / displayScale) < 0.1)
+    }
     @Test func outputSizeFollowsCrop() {
         let doc = EditorDocument(image: image(), clipboard: MemoryClipboard())
         #expect(doc.outputSize == CGSize(width: 100, height: 80))

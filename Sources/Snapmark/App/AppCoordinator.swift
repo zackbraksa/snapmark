@@ -43,8 +43,9 @@ import Observation
             do {
                 // Let the menu dismiss before taking the image.
                 try await Task.sleep(for: .milliseconds(180))
-                if let image = try await captureService.capture(mode) {
-                    presentScreenshot(EditorDocument(image: image), restoringFocus: restorePreviousFocus)
+                if let screenshot = try await captureService.capture(mode) {
+                    let document = EditorDocument(image: screenshot.image, displayScale: screenshot.displayScale)
+                    presentScreenshot(document, restoringFocus: restorePreviousFocus)
                 } else {
                     if wasVisible { editorWindow?.orderFront(nil) }
                     restorePreviousFocus?()

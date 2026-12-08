@@ -92,18 +92,22 @@ struct Annotation: Identifiable {
     var width: CGFloat
     var text: String
     var number: Int?
-    init(tool: AnnotationTool, points: [CGPoint], color: NSColor, width: CGFloat, text: String = "", number: Int? = nil) {
-        id = UUID(); self.tool = tool; self.points = points; self.color = color; self.width = width; self.text = text; self.number = number
+    /// Sizes are chosen in screen points; points and rects are in image pixels.
+    let displayScale: CGFloat
+    init(tool: AnnotationTool, points: [CGPoint], color: NSColor, width: CGFloat, text: String = "", number: Int? = nil, displayScale: CGFloat = 1) {
+        id = UUID(); self.tool = tool; self.points = points; self.color = color; self.width = width; self.text = text; self.number = number; self.displayScale = displayScale
     }
+    var lineWidth: CGFloat { width * displayScale }
+    var font: NSFont { .systemFont(ofSize: CGFloat(AnnotationTool.text.sizeInPixels(for: width)) * displayScale, weight: .semibold) }
     var sizePreset: AnnotationSizePreset {
         // A marker's badge can be drag-resized, so its diameter is the truth rather than its stored width.
-        tool.nearestSize(to: tool == .marker ? rect.width / 8 : width)
+        tool.nearestSize(to: tool == .marker ? rect.width / displayScale / 8 : width)
     }
     var rect: CGRect {
         guard let first = points.first else { return .zero }
         let xs = points.map(\.x), ys = points.map(\.y)
         if tool == .text {
-            let size = (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: max(18, width * 5), weight: .semibold)])
+            let size = (text as NSString).size(withAttributes: [.font: font])
             return CGRect(origin: first, size: size)
         }
         return CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)

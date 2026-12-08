@@ -3,6 +3,7 @@ import Observation
 
 @MainActor @Observable final class EditorDocument {
     let image: CGImage
+    let displayScale: CGFloat
     var annotations: [Annotation] = []
     var crop: CGRect?
     var selectedID: UUID?
@@ -26,9 +27,9 @@ import Observation
     private var clipboardCount: Int?
     private(set) var autoCopyPaused = false
     private struct Snapshot { var annotations: [Annotation]; var crop: CGRect? }
-    init(image: CGImage, clipboard: (any ImageClipboard)? = nil, annotationPreferences: AnnotationPreferences? = nil) {
+    init(image: CGImage, displayScale: CGFloat = 1, clipboard: (any ImageClipboard)? = nil, annotationPreferences: AnnotationPreferences? = nil) {
         let preferences = annotationPreferences ?? AnnotationPreferences()
-        self.image = image; self.clipboard = clipboard ?? SystemImageClipboard(); self.annotationPreferences = preferences
+        self.image = image; self.displayScale = displayScale; self.clipboard = clipboard ?? SystemImageClipboard(); self.annotationPreferences = preferences
         tool = preferences.tool; color = preferences.color; strokeWidth = preferences.strokeWidth
     }
     var canUndo: Bool { !undoStack.isEmpty }
@@ -43,8 +44,8 @@ import Observation
     func add(_ annotation: Annotation) { checkpoint(); annotations.append(annotation); selectedID = annotation.id; commit() }
     func addMarker(at center: CGPoint) {
         let number = annotations.filter { $0.tool == .marker }.compactMap(\.number).max().map { $0 + 1 } ?? 1
-        let radius = max(28, strokeWidth * 8) / 2
-        add(Annotation(tool: .marker, points: [CGPoint(x: center.x - radius, y: center.y - radius), CGPoint(x: center.x + radius, y: center.y + radius)], color: color, width: strokeWidth, number: number))
+        let radius = CGFloat(AnnotationTool.marker.sizeInPixels(for: strokeWidth)) * displayScale / 2
+        add(Annotation(tool: .marker, points: [CGPoint(x: center.x - radius, y: center.y - radius), CGPoint(x: center.x + radius, y: center.y + radius)], color: color, width: strokeWidth, number: number, displayScale: displayScale))
     }
     func setCrop(_ rect: CGRect) {
         let clipped = rect.integral.intersection(CGRect(origin: .zero, size: imageSize))
@@ -78,7 +79,7 @@ import Observation
         annotation.width = annotation.tool.width(for: size)
         if annotation.tool == .marker {
             let center = CGPoint(x: annotation.rect.midX, y: annotation.rect.midY)
-            let radius = CGFloat(annotation.tool.sizeInPixels(for: annotation.width)) / 2
+            let radius = CGFloat(annotation.tool.sizeInPixels(for: annotation.width)) * annotation.displayScale / 2
             annotation.points = [CGPoint(x: center.x - radius, y: center.y - radius), CGPoint(x: center.x + radius, y: center.y + radius)]
         }
         guard annotation.width != annotations[index].width || annotation.points != annotations[index].points else { return }
@@ -95,18 +96,23 @@ import Observation
     }
     @discardableResult func copy() -> Bool {
         guard let rendered = renderedImage() else { status = "Could not render screenshot"; return false }
-        let bitmap = NSBitmapImageRep(cgImage: rendered)
-        guard let png = bitmap.representation(using: .png, properties: [:]) else { status = "Could not encode screenshot"; return false }
+        guard let png = pngData(rendered) else { status = "Could not encode screenshot"; return false }
         clipboard.clear()
         guard clipboard.writePNG(png) else { status = "Could not copy screenshot"; return false }
         clipboardCount = clipboard.changeCount; autoCopyPaused = false; status = "Copied"
         return true
     }
+    /// Records the display's resolution so Retina captures paste and open at their on-screen size.
+    private func pngData(_ rendered: CGImage) -> Data? {
+        let bitmap = NSBitmapImageRep(cgImage: rendered)
+        bitmap.size = CGSize(width: CGFloat(rendered.width) / displayScale, height: CGFloat(rendered.height) / displayScale)
+        return bitmap.representation(using: .png, properties: [:])
+    }
     func exportPNG() {
         let panel = NSSavePanel(); panel.allowedContentTypes = [.png]; panel.nameFieldStringValue = "Screenshot.png"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         guard let rendered = renderedImage() else { status = "Could not render screenshot"; return }
-        guard let data = NSBitmapImageRep(cgImage: rendered).representation(using: .png, properties: [:]) else { status = "Could not encode screenshot"; return }
+        guard let data = pngData(rendered) else { status = "Could not encode screenshot"; return }
         do { try data.write(to: url, options: .atomic); status = "Saved \(url.lastPathComponent)" }
         catch { status = error.localizedDescription }
     }

@@ -142,12 +142,12 @@ struct AnnotationCanvas: NSViewRepresentable {
         }
         if document.tool == .text {
             guard !document.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { document.status = "Enter text in the options row, then click the image"; return }
-            document.add(Annotation(tool: .text, points: [p], color: document.color, width: document.strokeWidth, text: document.text)); needsDisplay = true; return
+            document.add(Annotation(tool: .text, points: [p], color: document.color, width: document.strokeWidth, text: document.text, displayScale: document.displayScale)); needsDisplay = true; return
         }
         if document.tool == .marker {
             document.addMarker(at: p); needsDisplay = true; return
         }
-        draft = Annotation(tool: document.tool, points: [p, p], color: document.color, width: document.strokeWidth)
+        draft = Annotation(tool: document.tool, points: [p, p], color: document.color, width: document.strokeWidth, displayScale: document.displayScale)
     }
     override func mouseDragged(with event: NSEvent) {
         let p = point(event)
@@ -158,7 +158,7 @@ struct AnnotationCanvas: NSViewRepresentable {
             let originalRect = self.originalRect ?? document.annotations[index].rect
             if resizing && (originalRect.width > 0 || originalRect.height > 0) {
                 if document.annotations[index].tool == .marker {
-                    let diameter = max(16, originalRect.width + p.x - start.x, originalRect.height + p.y - start.y)
+                    let diameter = max(16 * document.annotations[index].displayScale, originalRect.width + p.x - start.x, originalRect.height + p.y - start.y)
                     document.annotations[index].points = [originalRect.origin, CGPoint(x: originalRect.minX + diameter, y: originalRect.minY + diameter)]
                 } else {
                     let sx = max(2, originalRect.width + p.x - start.x) / max(1, originalRect.width), sy = max(2, originalRect.height + p.y - start.y) / max(1, originalRect.height)
