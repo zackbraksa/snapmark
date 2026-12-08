@@ -3,6 +3,23 @@
     <channel>
         <title>Snapmark</title>
         <item>
+            <title>0.1.2</title>
+            <pubDate>Tue, 08 Dec 2026 04:42:32 +0000</pubDate>
+            <sparkle:version>3</sparkle:version>
+            <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Snapmark 0.1.2
+
+- Change the color and size of a selected annotation.
+- Resume automatic clipboard updates from the editor after another app changes the clipboard.
+- See the cropped dimensions at the bottom of the editor.
+- Screen Recording settings are only suggested for permission errors.
+
+Open `Snapmark-0.1.2-macOS.dmg` and drag Snapmark to Applications. The universal app requires macOS 14 or later.
+]]></description>
+            <enclosure url="https://github.com/zackbraksa/snapmark/releases/download/v0.1.2/Snapmark-0.1.2-macOS.dmg" length="7526978" type="application/octet-stream" sparkle:edSignature="jnrKZOshUvQWN0kg+VZ+sA/BJgGDGpMzCNA+BFH4shcWA+M6eBqvIcuvtd0nryoISCFgnCI4KBU1YaasW+mKDw=="/>
+        </item>
+        <item>
             <title>0.1.1</title>
             <pubDate>Mon, 23 Nov 2026 18:59:09 +0000</pubDate>
             <sparkle:version>2</sparkle:version>
