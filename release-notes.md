@@ -1,5 +1,8 @@
-# Snapmark 0.1.1
+# Snapmark 0.1.2
 
-Adds signed automatic updates with Sparkle. Choose **Check for Updates…** from the menu bar menu to check immediately.
+- Change the color and size of a selected annotation.
+- Resume automatic clipboard updates from the editor after another app changes the clipboard.
+- See the cropped dimensions at the bottom of the editor.
+- Screen Recording settings are only suggested for permission errors.
 
-Open `Snapmark-0.1.1-macOS.dmg` and drag Snapmark to Applications. The universal app requires macOS 14 or later.
+Open `Snapmark-0.1.2-macOS.dmg` and drag Snapmark to Applications. The universal app requires macOS 14 or later.
