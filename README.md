@@ -4,7 +4,7 @@
 <h1 align="center">Snapmark</h1>
 <p align="center"><strong>Capture, annotate, and paste from your Mac menu bar.</strong></p>
 <p align="center">
-  <strong><a href="https://github.com/zackbraksa/snapmark/releases/download/v0.1.2/Snapmark-0.1.2-macOS.dmg">Download Snapmark for macOS</a></strong><br>
+  <strong><a href="https://github.com/zackbraksa/snapmark/releases/download/v0.1.3/Snapmark-0.1.3-macOS.dmg">Download Snapmark for macOS</a></strong><br>
   macOS 14 or later · Apple silicon and Intel
 </p>
 

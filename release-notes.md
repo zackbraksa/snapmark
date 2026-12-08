@@ -1,8 +1,6 @@
-# Snapmark 0.1.2
+# Snapmark 0.1.3
 
-- Change the color and size of a selected annotation.
-- Resume automatic clipboard updates from the editor after another app changes the clipboard.
-- See the cropped dimensions at the bottom of the editor.
-- Screen Recording settings are only suggested for permission errors.
+- Annotations on Retina captures are now sized to match what you see on screen.
+- Copied and saved images record the display resolution, so apps that respect it show them at their on-screen size.
 
-Open `Snapmark-0.1.2-macOS.dmg` and drag Snapmark to Applications. The universal app requires macOS 14 or later.
+Open `Snapmark-0.1.3-macOS.dmg` and drag Snapmark to Applications. The universal app requires macOS 14 or later.
