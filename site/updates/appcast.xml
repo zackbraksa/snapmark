@@ -3,6 +3,21 @@
     <channel>
         <title>Snapmark</title>
         <item>
+            <title>0.1.3</title>
+            <pubDate>Tue, 08 Dec 2026 05:04:38 +0000</pubDate>
+            <sparkle:version>4</sparkle:version>
+            <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Snapmark 0.1.3
+
+- Annotations on Retina captures are now sized to match what you see on screen.
+- Copied and saved images record the display resolution, so apps that respect it show them at their on-screen size.
+
+Open `Snapmark-0.1.3-macOS.dmg` and drag Snapmark to Applications. The universal app requires macOS 14 or later.
+]]></description>
+            <enclosure url="https://github.com/zackbraksa/snapmark/releases/download/v0.1.3/Snapmark-0.1.3-macOS.dmg" length="7526180" type="application/octet-stream" sparkle:edSignature="xnuxlTdn00R13WHafGgFvV8CY2Inv+Oim7KHH8FFxI2FDKUowKsYGJbXX/WhdP45orrVTKAZY60gEe3p16ZLDQ=="/>
+        </item>
+        <item>
             <title>0.1.2</title>
             <pubDate>Tue, 08 Dec 2026 04:42:32 +0000</pubDate>
             <sparkle:version>3</sparkle:version>
